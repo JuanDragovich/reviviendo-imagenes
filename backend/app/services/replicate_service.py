@@ -1,19 +1,52 @@
 import os
+from datetime import datetime
+from pathlib import Path
+
 import replicate
+from replicate.helpers import FileOutput
 
 from dotenv import load_dotenv
 load_dotenv("backend/.env")
+
+VIDEO_OUTPUT_DIR = Path(__file__).resolve().parents[2] / "generated_videos"
+
 
 class ReplicateService:
     def __init__(self):
         self.client = replicate.Client(api_token=os.environ.get("REPLICATE_API_TOKEN"))
     
-    def generate_video_from_prompt(self, prompt: str) -> str:
+    def generate_video_from_prompt(self, prompt: str) -> Path:
         model = self.client.models.get("minimax/video-01")
-        input_data = {
-                "prompt": prompt
-        }
+        output = self.client.run(model, input={"prompt": prompt})
 
-        output = self.client.run(model, input=input_data)
-        return output[0]
-    
+        if isinstance(output, list):
+            if not output:
+                raise ValueError("Replicate returned no video.")
+            video_output = output[0]
+        else:
+            video_output = output
+
+        if not isinstance(video_output, FileOutput):
+            raise TypeError("Replicate returned an unexpected video output.")
+
+        VIDEO_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        video_path = VIDEO_OUTPUT_DIR / f"video_{datetime.now():%Y%m%d_%H%M%S_%f}.mp4"
+        download_complete = False
+        file_created = False
+        try:
+            with video_path.open("xb") as video_file:
+                file_created = True
+                bytes_written = 0
+                for chunk in video_output:
+                    if chunk:
+                        video_file.write(chunk)
+                        bytes_written += len(chunk)
+
+            if bytes_written == 0:
+                raise ValueError("Replicate returned an empty video.")
+            download_complete = True
+        finally:
+            if file_created and not download_complete:
+                video_path.unlink(missing_ok=True)
+
+        return video_path
