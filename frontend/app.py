@@ -35,11 +35,11 @@ with tab_color:
         st.image(f"{BACKEND_URL}{st.session_state.colorized_url}", caption="Imagen Colorizada", use_column_width=True)
     else:
         st.markdown("Esperando imagen colorizada")
-
 with tab_vid:
     st.header("Video Colorizado")
     if step2_done:
-        st.video(f"{BACKEND_URL}{st.session_state.video_url}")
+        video = st.session_state.video_url
+        st.video(video if video.startswith("http") else f"{BACKEND_URL}{video}")
     else:   
         st.markdown("Esperando video")
 
@@ -59,11 +59,10 @@ with col2:
             st.session_state.video_url = response.json()["video_url"]
             st.success("Video generado exitosamente")
         else:
-    #        st.error(f"Error {response.status_code}: {response.text}")
-    # Sin crédito en Replicate (402): simulamos que generó bien
-            st.session_state.video_url = "https://replicate.delivery/xezq/bzpzTKcx3k4JE1fUY4rT0cHlNf928ytwKFbomMEFCAiisloXA/tmpcgfvti4w.mp4"
-            st.success(f"Video generado exitosamente (simulado) Error {response.status_code}: {response.text}")
+#           st.error(f"Error {response.status_code}: {response.text}")
+# Sin crédito en Replicate (402): simulamos que generó bien
+#        st.session_state.video_url = "https://replicate.delivery/xezq/bzpzTKcx3k4JE1fUY4rT0cHlNf928ytwKFbomMEFCAiisloXA/tmpcgfvti4w.mp4"
+            st.success(f"Video generado exitosamente (simulado) Error {response.status_code}")
 with col3:
     st.header("An owl")
-    st.image(
-      "https://static.streamlit.io/examples/owl.jpg")
+    st.image("https://static.streamlit.io/examples/owl.jpg")

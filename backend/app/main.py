@@ -2,6 +2,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from app.services.replicate_service import ReplicateService
+
 
 import os
 
@@ -30,7 +32,6 @@ class VideoRequest(BaseModel):
 
 @app.post("/generate-video")
 def generate_video(request: VideoRequest):
-    from app.services.replicate_service import ReplicateService
     replicate_service = ReplicateService()
     video_path = replicate_service.generate_video_from_prompt(request.prompt)
-    return {"video_path": str(video_path)}
+    return {"video_url": f"/temp/{video_path.name}"}
