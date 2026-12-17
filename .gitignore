@@ -1,5 +1,6 @@
 .venv/
 backend/generated_videos/
+backend/temp/
 .env
 __pycache__/
 .DS_Store

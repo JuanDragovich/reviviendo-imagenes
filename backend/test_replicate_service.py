@@ -9,7 +9,7 @@ from app.services.replicate_service import ReplicateService
 
 
 class ReplicateServiceTests(TestCase):
-    def test_saves_video_output_to_generated_videos(self):
+    def test_saves_video_output_to_temp_directory(self):
         client = Mock()
         client.models.get.return_value = "minimax/video-01"
         client.run.return_value = [FileOutput("https://example.test/video.mp4", client)]

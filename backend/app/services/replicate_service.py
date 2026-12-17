@@ -8,7 +8,7 @@ from replicate.helpers import FileOutput
 from dotenv import load_dotenv
 load_dotenv("backend/.env")
 
-VIDEO_OUTPUT_DIR = Path(__file__).resolve().parents[2] / "generated_videos"
+VIDEO_OUTPUT_DIR = Path(__file__).resolve().parents[2] / "temp"
 
 
 class ReplicateService:
