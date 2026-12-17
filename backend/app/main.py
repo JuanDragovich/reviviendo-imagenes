@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from app.services.replicate_service import ReplicateService
-
+from app.config import TEMP_DIR
 
 import os
 
@@ -16,8 +16,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-os.makedirs("./backend/temp", exist_ok=True)
-app.mount("/temp", StaticFiles(directory="./backend/temp"), name="temp")
+app.mount("/temp", StaticFiles(directory=TEMP_DIR), name="temp")
 
 @app.get("/")
 def root():
