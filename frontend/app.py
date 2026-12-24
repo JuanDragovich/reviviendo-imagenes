@@ -1,14 +1,31 @@
 import streamlit as st
+from supabase import create_client
 import requests
 
-BACKEND_URL = "http://127.0.0.1:8000"
+BACKEND_URL = st.secrets["BACKEND_URL"] 
+supase_url = st.secrets["SUPABASE_URL"]
+supabase_key = st.secrets["SUPABASE_KEY"]
+supabase = create_client(supase_url, supabase_key)
 
-st.sidebar.text("Usuario")
-st.sidebar.button("Cerrar sesión")
+st.sidebar.text(st.session_state.user.email if st.session_state.user else "No user")
+if st.sidebar.button("Cerrar sesión"):
+    supabase.auth.sign_out()
+    st.session_state.user = None
+    st.session_state.access_token = None
+    st.session_state.colorized_url = None
+    st.session_state.video_url = None
+    st.session_state.original_url = None
+    st.session_state.uploaded_file_data = None
+
+    st.rerun()
 
 st.title("Reviviendo Imágenes4")
 
 # -- Estado de sesion
+if "user" not in st.session_state:
+    st.session_state.user = None
+if "access_token" not in st.session_state:
+    st.session_state.access_token = None
 if "colorized_url" not in st.session_state:
     st.session_state.colorized_url = None
 if "video_url" not in st.session_state:
@@ -17,6 +34,35 @@ if "original_url" not in st.session_state:
     st.session_state.original_url = None
 if "uploaded_file_data" not in st.session_state:
     st.session_state.uploaded_file_data = None
+
+if st.session_state.user is None:
+    st.title("Reviviendo Imagenes - Iniciar sesión")
+    tab_login, tab_register = st.tabs(["Iniciar sesión", "Registrarse"])
+
+    with tab_login:
+        email = st.text_input("Correo electrónico", key="login_email")
+        password = st.text_input("Contraseña", type="password", key="login_password")
+        if st.button("Entrar"):
+            try:
+                response = supabase.auth.sign_in_with_password({"email": email, "password": password})
+                st.session_state.user = response.user
+                st.session_state.access_token = response.session.access_token
+                st.success("Inicio de sesión exitoso")
+                st.rerun()
+            except Exception as e:
+                st.error(f"Error al iniciar sesión: {e}")
+
+    with tab_register:
+        email = st.text_input("Correo electrónico", key="register_email")
+        password = st.text_input("Contraseña", type="password", key="register_password")
+        if st.button("Registrarse"):
+            try:
+                response = supabase.auth.sign_up({"email": email, "password": password})
+                st.success("Registro exitoso. Por favor, verifica tu correo electrónico.")
+            except Exception as e:
+                st.error(f"Error al registrarse: {e}")
+
+    st.stop()
 
 step1_done = st.session_state.colorized_url is not None
 step2_done = st.session_state.video_url is not None
@@ -38,8 +84,8 @@ with tab_color:
 with tab_vid:
     st.header("Video Colorizado")
     if step2_done:
-        video = st.session_state.video_url
-        st.video(video if video.startswith("http") else f"{BACKEND_URL}{video}")
+        st.success("Video generado exitosamente")
+        st.video(st.session_state.video_url, alt="Video generado a partir del prompt")
     else:   
         st.markdown("Esperando video")
 
@@ -54,15 +100,16 @@ with col1:
 with col2:
     prompt = st.text_input("Prompt", placeholder="Describe el video que quieres generar")
     if st.button("Generar video",disabled =not prompt):
-        response = requests.post(f"{BACKEND_URL}/generate-video", json={"prompt": prompt})
-        if response.status_code == 200:
+        response = requests.post(
+            f"{BACKEND_URL}/generate-video",
+            json={"prompt": prompt},
+            headers={"Authorization": f"Bearer {st.session_state.access_token}"},
+        )
+        if response.ok:
             st.session_state.video_url = response.json()["video_url"]
-            st.success("Video generado exitosamente")
+            st.rerun()
         else:
-#           st.error(f"Error {response.status_code}: {response.text}")
-# Sin crédito en Replicate (402): simulamos que generó bien
-#        st.session_state.video_url = "https://replicate.delivery/xezq/bzpzTKcx3k4JE1fUY4rT0cHlNf928ytwKFbomMEFCAiisloXA/tmpcgfvti4w.mp4"
-            st.success(f"Video generado exitosamente (simulado) Error {response.status_code}")
+            st.error(f"Error {response.status_code}: {response.text}")
 with col3:
     st.header("An owl")
     st.image("https://static.streamlit.io/examples/owl.jpg")
