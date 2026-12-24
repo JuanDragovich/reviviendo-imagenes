@@ -8,3 +8,6 @@ backend/.env
 **/.env
 secrets.toml
 .streamlit/secrets.toml
+/frontend/.streamlit/secrets.toml
+.claude
+backend/test*.py
