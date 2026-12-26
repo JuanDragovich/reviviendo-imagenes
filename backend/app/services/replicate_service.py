@@ -1,4 +1,5 @@
 import os
+import logging
 from datetime import datetime
 from pathlib import Path
 
@@ -7,16 +8,27 @@ from replicate.helpers import FileOutput
 from replicate.exceptions import ReplicateError
 
 from dotenv import load_dotenv
-load_dotenv("backend/.env")
 
-VIDEO_OUTPUT_DIR = Path(__file__).resolve().parents[2] / "temp"
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+load_dotenv(BACKEND_DIR / ".env")
+logger = logging.getLogger(__name__)
+
+VIDEO_OUTPUT_DIR = BACKEND_DIR / "temp"
 
 
 class ReplicateService:
     def __init__(self):
-        self.client = replicate.Client(api_token=os.environ.get("REPLICATE_API_TOKEN"))
+        api_token = os.environ.get("REPLICATE_API_TOKEN")
+        if api_token is None:
+            # Modo simulado forzado, sin intentar conectarse a Replicate
+            logger.warning("REPLICATE_API_TOKEN no configurado: modo simulado forzado")
+            self.client = None  # o usar un cliente "mock" que nunca haga llamadas reales
+        else:
+            self.client = replicate.Client(api_token=api_token)    
     
     def generate_video_from_prompt(self, prompt: str) -> tuple[bytes, str]:
+        if self.client is None:
+            return self._read_mimic_video(), f"video_{datetime.now():%Y%m%d_%H%M%S_%f}.mp4"
         try:
             model = self.client.models.get("minimax/video-01")
             output = self.client.run(model, input={"prompt": prompt})
@@ -31,13 +43,16 @@ class ReplicateService:
 
         except ReplicateError as e:
             if e.status == 402:
+                logger.warning("Replicate devolvió 402 (sin crédito): usando video simulado")
                 video_bytes = self._read_mimic_video()
             else:
+                logger.error("Error de Replicate con estado %s", e.status)
                 raise
 
         if not video_bytes:
             raise ValueError("Video output was empty.")
         video_name = f"video_{datetime.now():%Y%m%d_%H%M%S_%f}.mp4"
+        logger.info("Video generado: %s (%d bytes)", video_name, len(video_bytes))
         return video_bytes, video_name
 
     @staticmethod

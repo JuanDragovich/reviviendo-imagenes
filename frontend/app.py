@@ -2,6 +2,13 @@ import streamlit as st
 from supabase import create_client
 import requests
 
+st.session_state.setdefault("user", None)
+st.session_state.setdefault("access_token", None)
+st.session_state.setdefault("colorized_url", None)
+st.session_state.setdefault("video_url", None)
+st.session_state.setdefault("original_url", None)
+st.session_state.setdefault("uploaded_file_data", None)
+
 BACKEND_URL = st.secrets["BACKEND_URL"] 
 supase_url = st.secrets["SUPABASE_URL"]
 supabase_key = st.secrets["SUPABASE_KEY"]
@@ -20,20 +27,6 @@ if st.sidebar.button("Cerrar sesión"):
     st.rerun()
 
 st.title("Reviviendo Imágenes4")
-
-# -- Estado de sesion
-if "user" not in st.session_state:
-    st.session_state.user = None
-if "access_token" not in st.session_state:
-    st.session_state.access_token = None
-if "colorized_url" not in st.session_state:
-    st.session_state.colorized_url = None
-if "video_url" not in st.session_state:
-    st.session_state.video_url = None
-if "original_url" not in st.session_state:
-    st.session_state.original_url = None
-if "uploaded_file_data" not in st.session_state:
-    st.session_state.uploaded_file_data = None
 
 if st.session_state.user is None:
     st.title("Reviviendo Imagenes - Iniciar sesión")

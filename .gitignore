@@ -11,3 +11,4 @@ secrets.toml
 /frontend/.streamlit/secrets.toml
 .claude
 backend/test*.py
+opencode.json
